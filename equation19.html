@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equation 19: MOSFET Surface State Capacitance</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .slider-container {
+            margin: 15px 0;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .slider-label {
+            display: inline-block;
+            width: 280px;
+            font-weight: bold;
+        }
+        input[type="range"] {
+            width: 350px;
+            vertical-align: middle;
+        }
+        .value-display {
+            display: inline-block;
+            width: 120px;
+            text-align: right;
+            font-family: monospace;
+            background: #e8f4fc;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        #results {
+            margin: 25px 0;
+            padding: 15px;
+            background: #e8f8f5;
+            border-left: 4px solid #2ecc71;
+            border-radius: 5px;
+        }
+        #plot {
+            width: 100%;
+            height: 450px;
+            margin-top: 20px;
+        }
+        .info-box {
+            background: #fff8e1;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #ffc107;
+        }
+        .formula {
+            font-family: monospace;
+            background: #f0f0f0;
+            padding: 5px 10px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <h1>Equation 19: MOSFET Surface State Capacitance</h1>
+    
+    <div class="info-box">
+        <p><strong>Hinweis:</strong> Alle Parameter, die Surface States beschreiben (z. B. <span class="highlight">C_ss</span> und <span class="highlight">D_it</span>), können mit den Slidern auf <span class="highlight">0</span> gesetzt werden.</p>
+        <p>
+            <strong>Equation 19:</strong> 
+            <span class="formula">C_total = (C_ox * C_s) / (C_ox + C_s) + C_ss</span>
+        </p>
+    </div>
+
+    <h2>Parameter einstellen</h2>
+
+    <div class="slider-container">
+        <span class="slider-label">Gate-Spannung V_G [V]:</span>
+        <input type="range" id="V_G" min="-5" max="5" step="0.1" value="0">
+        <span class="value-display" id="V_G_val">0.0</span>
+    </div>
+
+    <div class="slider-container">
+        <span class="slider-label">Oxid-Kapazität C_ox [F/cm²]:</span>
+        <input type="range" id="C_ox" min="1e-9" max="1e-7" step="1e-9" value="3.45e-8">
+        <span class="value-display" id="C_ox_val">3.45e-8</span>
+    </div>
+
+    <div class="slider-container">
+        <span class="slider-label">Dotierung N_A [cm⁻³]:</span>
+        <input type="range" id="N_A" min="1e14" max="1e18" step="1e14" value="1e16">
+        <span class="value-display" id="N_A_val">1e16</span>
+    </div>
+
+    <div class="slider-container">
+        <span class="slider-label highlight">Surface State Capacitance C_ss [F/cm²]:</span>
+        <input type="range" id="C_ss" min="0" max="1e-7" step="1e-9" value="1e-7">
+        <span class="value-display" id="C_ss_val">1e-7</span>
+        <span class="highlight">← Kann auf 0 gesetzt werden!</span>
+    </div>
+
+    <div class="slider-container">
+        <span class="slider-label highlight">Interface State Density D_it [cm⁻²eV⁻¹]:</span>
+        <input type="range" id="D_it" min="0" max="1e12" step="1e10" value="1e10">
+        <span class="value-display" id="D_it_val">1e10</span>
+        <span class="highlight">← Kann auf 0 gesetzt werden!</span>
+    </div>
+
+    <div class="slider-container">
+        <span class="slider-label">Temperatur T [K]:</span>
+        <input type="range" id="T" min="200" max="500" step="10" value="300">
+        <span class="value-display" id="T_val">300</span>
+    </div>
+
+    <div class="slider-container">
+        <span class="slider-label">Metall-Halbleiter-Arbeitsfunktion φ_ms [V]:</span>
+        <input type="range" id="phi_ms" min="-1" max="1" step="0.1" value="0">
+        <span class="value-display" id="phi_ms_val">0.0</span>
+    </div>
+
+    <div id="results">
+        <h2>Ergebnisse</h2>
+        <p><strong>Gesamtkapazität C_total:</strong> <span id="C_total">...</span> F/cm²</p>
+        <p><strong>Halbleiter-Kapazität C_s:</strong> <span id="C_s">...</span> F/cm²</p>
+        <p><strong>Surface State Capacitance C_ss:</strong> <span id="C_ss_result">...</span> F/cm²</p>
+        <p><strong>Oxid-Kapazität C_ox:</strong> <span id="C_ox_result">...</span> F/cm²</p>
+        <p><strong>Oberflächenpotential φ_s:</strong> <span id="phi_s">...</span> V</p>
+        <p><strong>Fermi-Potential φ_F:</strong> <span id="phi_F">...</span> V</p>
+        <p><strong>Interface State Density D_it:</strong> <span id="D_it_result">...</span> cm⁻²eV⁻¹</p>
+    </div>
+
+    <h2>Diagramm: C_total vs. V_G</h2>
+    <div id="plot"></div>
+
+    <script>
+        // Konstanten
+        const e = 1.602e-19; // Elementarladung [C]
+        const epsilon_0 = 8.854e-14; // Vakuum-Dielektrizität [F/cm]
+        const epsilon_si = 11.7 * epsilon_0; // Si-Dielektrizität [F/cm]
+        const ni = 1.5e10; // Intrinsic Carrier Concentration [cm^-3]
+        const k_B = 8.617e-5; // Boltzmann-Konstante [eV/K]
+
+        // Berechnung
+        function calculate() {
+            // Werte aus Slidern
+            const V_G = parseFloat(document.getElementById("V_G").value);
+            const C_ox = parseFloat(document.getElementById("C_ox").value);
+            const N_A = parseFloat(document.getElementById("N_A").value);
+            const C_ss = parseFloat(document.getElementById("C_ss").value);
+            const D_it = parseFloat(document.getElementById("D_it").value);
+            const T = parseFloat(document.getElementById("T").value);
+            const phi_ms = parseFloat(document.getElementById("phi_ms").value);
+
+            // Thermische Spannung [V]
+            const V_T = k_B * T;
+
+            // Fermi-Potential (p-Typ)
+            const phi_F = V_T * Math.log(N_A / ni);
+
+            // Oberflächenpotential (vereinfacht)
+            let phi_s;
+            if (V_G - phi_ms + 2 * phi_F >= 0) {
+                phi_s = 2 * phi_F * (1 + Math.sqrt(1 + (V_G - phi_ms) / (2 * phi_F)));
+            } else {
+                // Für starke Inversion/Akkumulation
+                phi_s = Math.abs(V_G - phi_ms);
+            }
+
+            // Halbleiter-Kapazität (Depletionsnäherung)
+            const C_s = Math.sqrt(2 * e * epsilon_si * N_A * phi_s) / phi_s;
+
+            // Gesamtkapazität (Equation 19)
+            const C_total = (C_ox * C_s) / (C_ox + C_s) + C_ss;
+
+            // Ergebnisse anzeigen
+            document.getElementById("C_total").textContent = C_total.toExponential(3);
+            document.getElementById("C_s").textContent = C_s.toExponential(3);
+            document.getElementById("C_ss_result").textContent = C_ss.toExponential(3);
+            document.getElementById("C_ox_result").textContent = C_ox.toExponential(3);
+            document.getElementById("phi_s").textContent = phi_s.toFixed(4);
+            document.getElementById("phi_F").textContent = phi_F.toFixed(4);
+            document.getElementById("D_it_result").textContent = D_it.toExponential(2);
+
+            // Plot aktualisieren
+            updatePlot(C_ox, N_A, C_ss, D_it, T, phi_ms);
+        }
+
+        // Plot für C_total vs. V_G
+        function updatePlot(C_ox, N_A, C_ss, D_it, T, phi_ms) {
+            const V_G_range = Array.from({length: 100}, (_, i) => -5 + i * 0.1);
+            const C_totals = V_G_range.map(vg => {
+                const V_T = k_B * T;
+                const phi_F = V_T * Math.log(N_A / ni);
+                let phi_s;
+                if (vg - phi_ms + 2 * phi_F >= 0) {
+                    phi_s = 2 * phi_F * (1 + Math.sqrt(1 + (vg - phi_ms) / (2 * phi_F)));
+                } else {
+                    phi_s = Math.abs(vg - phi_ms);
+                }
+                const C_s = Math.sqrt(2 * e * epsilon_si * N_A * phi_s) / phi_s;
+                return (C_ox * C_s) / (C_ox + C_s) + C_ss;
+            });
+
+            const data = [{
+                x: V_G_range,
+                y: C_totals,
+                type: 'scatter',
+                mode: 'lines',
+                name: 'C_total vs. V_G',
+                line: { color: '#3498db', width: 2 }
+            }];
+
+            const layout = {
+                title: 'Gesamtkapazität vs. Gate-Spannung (C_ss = ' + C_ss.toExponential(2) + ' F/cm²)',
+                xaxis: { 
+                    title: 'V_G [V]',
+                    gridcolor: '#ecf0f1'
+                },
+                yaxis: { 
+                    title: 'C_total [F/cm²]',
+                    gridcolor: '#ecf0f1'
+                },
+                plot_bgcolor: '#f8f9fa',
+                paper_bgcolor: '#ffffff',
+                hovermode: 'closest'
+            };
+
+            Plotly.newPlot('plot', data, layout, {responsive: true});
+        }
+
+        // Slider-Event-Listener
+        function setupSliders() {
+            const sliders = ["V_G", "C_ox", "N_A", "C_ss", "D_it", "T", "phi_ms"];
+            sliders.forEach(id => {
+                const slider = document.getElementById(id);
+                const display = document.getElementById(`${id}_val`);
+                slider.addEventListener("input", () => {
+                    display.textContent = slider.value;
+                    calculate();
+                });
+            });
+        }
+
+        // Initialisierung
+        window.onload = () => {
+            setupSliders();
+            calculate();
+        };
+    </script>
+</body>
+</html>
